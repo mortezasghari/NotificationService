@@ -1,0 +1,81 @@
+@host = http://localhost:5000
+@contentType = application/json
+
+### Health check (shows forwarded / dropped counters)
+GET {{host}}/health
+
+### Info notification -> 202 Accepted, NOT forwarded (below Warning)
+POST {{host}}/notifications
+Content-Type: {{contentType}}
+
+{
+  "level": "info",
+  "source": "web",
+  "title": "User signed in",
+  "message": "user 42 signed in from 10.0.0.5"
+}
+
+### Warning notification -> 202 Accepted, forwarded via LLM
+POST {{host}}/notifications
+Content-Type: {{contentType}}
+
+{
+  "level": "warning",
+  "source": "payments-api",
+  "title": "Elevated error rate",
+  "message": "5xx rate above 2% for 3 minutes",
+  "region": "eu-west-1"
+}
+
+### Error notification with arbitrary extra fields -> forwarded
+POST {{host}}/notifications
+Content-Type: {{contentType}}
+
+{
+  "level": "error",
+  "source": "billing-api",
+  "title": "Payment failed",
+  "message": "Gateway timeout after 30s",
+  "orderId": "ord_10293",
+  "attempt": 3
+}
+
+### Critical notification (mixed-case level is accepted) -> forwarded
+POST {{host}}/notifications
+Content-Type: {{contentType}}
+
+{
+  "level": "CrItIcAl",
+  "source": "auth-service",
+  "title": "Outage",
+  "message": "All logins failing"
+}
+
+### Invalid level -> 400 Bad Request
+POST {{host}}/notifications
+Content-Type: {{contentType}}
+
+{
+  "level": "banana",
+  "source": "x",
+  "title": "unknown level"
+}
+
+### Missing level -> 400 Bad Request
+POST {{host}}/notifications
+Content-Type: {{contentType}}
+
+{
+  "source": "x",
+  "title": "no level field"
+}
+
+### Numeric level is rejected -> 400 Bad Request
+POST {{host}}/notifications
+Content-Type: {{contentType}}
+
+{
+  "level": "3",
+  "source": "x",
+  "title": "numeric level"
+}
